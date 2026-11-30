@@ -82,3 +82,83 @@ test('product and marketing CTA bands share the #inquire hook the observer alrea
  assert.match(bathroom, /<section class="tile tile-dark-2" id="inquire"/);
  assert.match(bathroom, /data-i18n="b\.cta\.title"/);
 });
+
+function loadAll(){
+ const w={document:{addEventListener(){}}};w.window=w;
+ vm.runInNewContext(fs.readFileSync(path.join(ROOT,'assets/partials.js'),'utf8'),w);
+ return w;
+}
+function mediaNode({img, figure, wrap}){
+ const node={
+  getBoundingClientRect(){ return img; },
+  closest(sel){
+   if (sel==="figure" && figure) {
+    return {
+     querySelector(s){ return /img|picture|video|svg\.figure/.test(s) ? node : null; },
+     getBoundingClientRect(){ return figure; }
+    };
+   }
+   if (sel===".hero-img-wrap" && wrap) {
+    return {
+     querySelector(s){ return /img|picture|video|svg\.figure/.test(s) ? node : null; },
+     getBoundingClientRect(){ return wrap; }
+    };
+   }
+   return null;
+  }
+ };
+ return node;
+}
+
+test('quote pill over a factory figcaption hides, even when it misses the img pixels',()=>{
+ // Capabilities desktop, item 02 "Sensor and motion fixture": the sticky
+ // Request a Quote pill sits on the caption bar's right blank. Photo body
+ // and caption text stay visible, so img-only bounds miss the overlap.
+ const cta=R(1088,732,168,44);          // right:24, bottom:24 on a 1280x800 view
+ const img=R(640,400,520,292);          // photo ends at 692, 40px above the pill
+ const fig=R(640,400,520,340);          // card includes the ~48px caption bar
+ assert.ok(cta.top>img.bottom, 'pill starts below the photo pixels');
+ assert.equal(load()(cta,[img],8), false, 'img-only must miss (the old fail)');
+ assert.equal(load()(cta,[fig],8), true, 'figure card must catch the caption');
+
+ const w=loadAll();
+ const node=mediaNode({img, figure:fig});
+ const prot=w.__ctaProtectRect(node);
+ assert.equal(prot.bottom, fig.bottom, 'protected rect is the figure card');
+ assert.notEqual(prot.bottom, img.bottom);
+ assert.equal(w.__ctaOverlapsMedia(cta,[prot],8), true);
+});
+
+test('hero-img-wrap frame padding is part of the quote-pill protect box',()=>{
+ // Same promotion the FAB already uses (PR24): the inspection-frame padding
+ // around a hero photo must hide the pill, not just the img pixels.
+ const cta=R(1088,732,168,44);
+ const img=R(200,80,1000,640);          // img bottom 720, 12px above the pill
+ const wrap=R(192,72,1016,656);         // 8px frame; wrap bottom 728 kisses within 8px
+ assert.equal(load()(cta,[img],8), false, 'img-only misses the frame padding');
+ const w=loadAll();
+ const prot=w.__ctaProtectRect(mediaNode({img, wrap}));
+ assert.equal(prot.bottom, wrap.bottom);
+ assert.equal(w.__ctaOverlapsMedia(cta,[prot],8), true);
+});
+
+test('bare section photos still use the img box (kitchen/bathroom feature shots)',()=>{
+ const cta=R(1088,732,168,44);
+ const img=R(200,200,400,300);          // well clear of the pill
+ const w=loadAll();
+ const prot=w.__ctaProtectRect(mediaNode({img}));
+ assert.equal(prot.bottom, img.bottom);
+ assert.equal(w.__ctaOverlapsMedia(cta,[prot],8), false);
+ const peek=R(1000,700,200,80);         // bottom-right of a feature photo under the pill
+ assert.equal(w.__ctaOverlapsMedia(cta,[w.__ctaProtectRect(mediaNode({img:peek}))],8), true);
+});
+
+test('occlusion watcher collects protect rects, not raw img boxes',()=>{
+ const src=fs.readFileSync(path.join(ROOT,'assets/partials.js'),'utf8');
+ assert.match(src,/function ctaProtectRect\(/);
+ assert.match(src,/window\.__ctaProtectRect = ctaProtectRect/);
+ assert.match(src,/node\.closest\("figure"\)/);
+ assert.match(src,/node\.closest\("\.hero-img-wrap"\)/);
+ assert.match(src,/querySelectorAll\(CTA_MEDIA\),\s*el => ctaProtectRect\(el\)/);
+ assert.doesNotMatch(src,/querySelectorAll\(CTA_MEDIA\),\s*el => el\.getBoundingClientRect\(\)/);
+});

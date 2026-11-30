@@ -137,6 +137,30 @@
   // Use section/… not main/…: pages only set id="main" on the hero; factory
   // and feature photos live in later sibling sections (capabilities labs).
   const CTA_MEDIA = "section img, section picture, section video, section svg.figure, .model-chip";
+  // Use the whole figure card (photo + figcaption) when the media sits in a
+  // <figure>. Capabilities factory cards put the desktop quote pill on the
+  // caption bar after the img has ended; img-only bounds missed that.
+  // Same promotion as the chat FAB: also treat .hero-img-wrap as the box so
+  // inspection-frame padding stays protected.
+  function ctaProtectRect(node){
+    let boxEl = node;
+    if (node && node.closest) {
+      const fig = node.closest("figure");
+      if (fig && fig.querySelector &&
+          fig.querySelector("img, picture, video, svg.figure")) {
+        boxEl = fig;
+      } else {
+        const wrap = node.closest(".hero-img-wrap");
+        if (wrap && wrap.querySelector &&
+            wrap.querySelector("img, picture, video, svg.figure")) {
+          boxEl = wrap;
+        }
+      }
+    }
+    return boxEl.getBoundingClientRect();
+  }
+  window.__ctaProtectRect = ctaProtectRect;
+
   function ctaOverlapsMedia(cta, rects, gap){
     const g = gap || 0;
     for (let i = 0; i < rects.length; i++){
@@ -160,7 +184,7 @@
         // is-visible sets transform:none (occluding no longer slides), so
         // getBoundingClientRect is stable and still tracks fixed + --ads-lift.
         const cta = bar.getBoundingClientRect();
-        const rects = Array.prototype.map.call(document.querySelectorAll(CTA_MEDIA), el => el.getBoundingClientRect());
+        const rects = Array.prototype.map.call(document.querySelectorAll(CTA_MEDIA), el => ctaProtectRect(el));
         // Never hide the pill out from under keyboard focus.
         hide = !bar.contains(document.activeElement) && ctaOverlapsMedia(cta, rects, 8);
       }
