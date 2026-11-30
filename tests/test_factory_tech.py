@@ -42,7 +42,7 @@ class FactoryTechVisual(unittest.TestCase):
                 self.assertTrue(path.is_file(), path)
                 self.assertGreater(path.stat().st_size, 1000)
 
-    def test_pages_pin_style_v33_and_keep_partials_v44(self):
+    def test_pages_pin_style_v33_and_keep_partials_v45(self):
         pages = (
             "index.html",
             "contact.html",
@@ -59,7 +59,7 @@ class FactoryTechVisual(unittest.TestCase):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("/assets/style.css?v=33", text, rel)
             self.assertNotIn("/assets/style.css?v=32", text, rel)
-            self.assertIn("/assets/partials.js?v=44", text, rel)
+            self.assertIn("/assets/partials.js?v=45", text, rel)
 
 
 if __name__ == "__main__":
