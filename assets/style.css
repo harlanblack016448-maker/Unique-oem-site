@@ -859,6 +859,12 @@ body[data-page="8"] .hotspot-stage img{display:block;width:100%;height:auto;obje
   .chapter-links{gap:20px}
   .chapter-cta{padding:7px 12px;font-size:13px}
 }
+/* Narrow phones: English "Request a Quote" + four chapter anchors do not fit
+   side-by-side (~430px and below). The CTA paints over Inquire at scrollLeft=0.
+   Drop the chapter CTA under 480px; mobile sticky-cta + in-page CTAs remain. */
+@media(max-width:480px){
+  .chapter-cta{display:none}
+}
 
 /* ===== 4 vs 8 compare ===== */
 .compare-table{width:100%;border-collapse:collapse;margin-top:0;font-family:var(--font-data);font-size:15px;letter-spacing:0}
